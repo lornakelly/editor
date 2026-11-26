@@ -25,6 +25,7 @@ import { updateTask } from "@/core/workflowEditing";
 import { getFormFieldsForNodeType, getTaskTypeKey } from "@/core";
 import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
 import { useDraftChanges, useEditSession } from "./EditSession";
+import { APPLY_KEYSHORTCUTS } from "./ApplyShortcutRegion";
 import {
   useTaskValidation,
   validateTaskForm,
@@ -86,7 +87,7 @@ function resolveTaskId(node: RF.Node<BaseNodeData>): string {
 
 export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
   const { t } = useI18n();
-  const { form, liveFormState, resetDraft } = useEditSession();
+  const { form, liveFormState, resetDraft, registerApply } = useEditSession();
   const { hasChanges, paths: changed, losesTaskType = false } = useDraftChanges();
   const { commitWorkflow, isReadOnly, model, contentFormat } = useDiagramEditorContext();
   const { taskValidation, errorCount, recordValidationResult, resetValidation } =
@@ -120,17 +121,17 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
   const showApplied = appliedNodeId === node.id;
 
   // Guard conditions that permanently prevent display
-  if (isReadOnly || task === undefined || model === null) {
-    return null;
-  }
+  const inactive = isReadOnly || task === undefined || model === null;
 
   const handleCancel = () => {
+    if (task === undefined) return;
     resetValidation();
     resetDraft(allFields, task as Record<string, unknown>);
     setAppliedNodeId(null);
   };
 
   const handleApply = () => {
+    if (task === undefined || model === null) return;
     const values = form.getValues();
     const {
       task: updated,
@@ -176,6 +177,15 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
     dismissTimer.current = setTimeout(() => setAppliedNodeId(null), APPLIED_MESSAGE_MS);
   };
 
+  // ⌘/Ctrl+Enter (ApplyShortcutRegion) runs the same Apply as the button. Registered after every
+  // render (a ref write in the session), so it never goes stale; the session checks for changes.
+  React.useEffect(() => {
+    registerApply(inactive ? null : handleApply);
+    return () => registerApply(null);
+  });
+
+  if (inactive) return null;
+
   return (
     <SidebarFooter>
       <div className="dec-sidebar-form-footer">
@@ -196,6 +206,7 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
             variant={footerValidationState.applyVariant}
             onClick={handleApply}
             disabled={!hasChanges}
+            aria-keyshortcuts={APPLY_KEYSHORTCUTS}
           >
             {t(footerValidationState.applyLabelKey)}
           </Button>

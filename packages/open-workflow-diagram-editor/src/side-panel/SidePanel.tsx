@@ -36,6 +36,7 @@ import type { BaseNodeData } from "@/react-flow/nodes/Nodes";
 import "./SidePanel.css";
 import { EditFormFooter } from "./EditFormFooter";
 import { NavigationGuardDialog } from "./NavigationGuardDialog";
+import { ApplyShortcutRegion } from "./ApplyShortcutRegion";
 
 export function SidePanel() {
   const { model, nodes, selectedNodeId } = useDiagramEditorContext();
@@ -105,29 +106,31 @@ export function SidePanel() {
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent
-        aria-label={t("aria.panel.content")}
-        role="region"
-        className="dec:pl-5 dec:pr-5"
-      >
-        {selectedNode ? (
-          <NodeDetailsView node={selectedNode} />
-        ) : (
-          <>
-            <div className="dec-sidebar-hint">
-              <Info className="dec-sidebar-hint-icon" aria-hidden="true" />
-              <span className="dec-sidebar-hint-text">{t("sidebar.selectNode")}</span>
-            </div>
-            {model !== null ? <WorkflowInfoView document={model.document} /> : null}
-          </>
-        )}
-      </SidebarContent>
-      {model !== null && selectedNodeId === null ? (
-        <SidebarFooter aria-label={t("aria.panel.exportActions")}>
-          <WorkflowActions model={model} />
-        </SidebarFooter>
-      ) : null}
-      {selectedNode !== null ? <EditFormFooter node={selectedNode} /> : null}
+      <ApplyShortcutRegion>
+        <SidebarContent
+          aria-label={t("aria.panel.content")}
+          role="region"
+          className="dec:pl-5 dec:pr-5"
+        >
+          {selectedNode ? (
+            <NodeDetailsView node={selectedNode} />
+          ) : (
+            <>
+              <div className="dec-sidebar-hint">
+                <Info className="dec-sidebar-hint-icon" aria-hidden="true" />
+                <span className="dec-sidebar-hint-text">{t("sidebar.selectNode")}</span>
+              </div>
+              {model !== null ? <WorkflowInfoView document={model.document} /> : null}
+            </>
+          )}
+        </SidebarContent>
+        {model !== null && selectedNodeId === null ? (
+          <SidebarFooter aria-label={t("aria.panel.exportActions")}>
+            <WorkflowActions model={model} />
+          </SidebarFooter>
+        ) : null}
+        {selectedNode !== null ? <EditFormFooter node={selectedNode} /> : null}
+      </ApplyShortcutRegion>
       <NavigationGuardDialog />
     </Sidebar>
   );

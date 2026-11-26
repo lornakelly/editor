@@ -14,14 +14,15 @@
  * limitations under the License.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SidePanel } from "../../src/side-panel/SidePanel";
 import { parseWorkflow } from "../../src/core/workflowSdk";
 import { renderWithProviders } from "../test-utils/render-helpers";
 import { applyButton } from "../test-utils";
-import { WORKFLOW_WITH_METADATA_JSON } from "../fixtures/workflows";
+import { COMMON_FIELDS_WORKFLOW, WORKFLOW_WITH_METADATA_JSON } from "../fixtures/workflows";
+import { nodeAt, parseFixture } from "../test-utils/workflow-helpers";
 
 describe("SidePanel", () => {
   it("renders sidebar with workflow info when model is present", () => {
@@ -226,5 +227,25 @@ describe("SidePanel", () => {
       expect(applyButton()).toBeEnabled();
       expect(screen.getByText(/changed/i)).toBeInTheDocument();
     });
+  });
+
+  it("applies the selected task's draft on Cmd+Enter", async () => {
+    const model = parseFixture(COMMON_FIELDS_WORKFLOW);
+    const node = nodeAt(model, "/do/prepare");
+    const commitWorkflow = vi.fn();
+    renderWithProviders(<SidePanel />, {
+      model,
+      isReadOnly: false,
+      contentFormat: "yaml",
+      selectedNodeId: node.id,
+      nodes: [node],
+      commitWorkflow,
+    });
+    const user = userEvent.setup();
+    const value = await screen.findByDisplayValue("hello");
+    await user.clear(value);
+    await user.type(value, "hi");
+    await user.keyboard("{Meta>}{Enter}{/Meta}");
+    expect(commitWorkflow).toHaveBeenCalledTimes(1);
   });
 });

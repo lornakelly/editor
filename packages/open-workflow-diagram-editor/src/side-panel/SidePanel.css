@@ -17,6 +17,12 @@
 @reference "../styles.css";
 
 @layer side-panel {
+  /* ⌘/Ctrl+Enter scope around the panel content and footer: no box, so the panel's flex layout
+     is unchanged. */
+  .dec-root .dec-apply-shortcut-region {
+    display: contents;
+  }
+
   /* Header title group */
   .dec-root .dec-sidebar-header-title {
     @apply dec:flex dec:items-center dec:gap-3;

@@ -20,6 +20,7 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import type { Specification } from "@openworkflowspec/sdk";
 import type { DiagramEditorContextType } from "../../src/store/DiagramEditorContext";
+import { ApplyShortcutRegion } from "../../src/side-panel/ApplyShortcutRegion";
 import { EditFormFooter } from "../../src/side-panel/EditFormFooter";
 import { useEditSession } from "../../src/side-panel/EditSession";
 import { TaskForm } from "../../src/side-panel/forms/TaskForm";
@@ -52,7 +53,7 @@ export async function renderTaskPanel(
   const sessionRef: { current: EditSession | null } = { current: null };
 
   renderWithProviders(
-    <>
+    <ApplyShortcutRegion>
       <TaskForm
         nodeType={node.type!}
         task={node.data.task!}
@@ -61,7 +62,7 @@ export async function renderTaskPanel(
       />
       <EditFormFooter node={node} />
       <SessionSpy sessionRef={sessionRef} />
-    </>,
+    </ApplyShortcutRegion>,
     { isReadOnly: false, contentFormat: "yaml", model, commitWorkflow, ...context },
   );
   await act(async () => {});
@@ -123,6 +124,15 @@ export const panel = {
   /** Adds an optional field through its chip. */
   add: (user: User, label: string) =>
     user.click(screen.getByRole("button", { name: `Add ${label}` })),
+  /** Retypes the key and value of the open map's first entry. */
+  editFirstEntry: async (user: User, key: string, value: string) => {
+    const keyInput = screen.getAllByRole("textbox", { name: "Entry key" })[0]!;
+    await user.clear(keyInput);
+    await user.type(keyInput, key);
+    const valueInput = screen.getAllByRole("textbox", { name: "Entry value" })[0]!;
+    await user.clear(valueInput);
+    await user.type(valueInput, value);
+  },
   toTopLevel: (user: User, taskName: string) =>
     user.click(screen.getByRole("button", { name: `Top level of ${taskName}` })),
 };

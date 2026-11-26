@@ -24,6 +24,7 @@ import { getFormFieldsForNodeType, structuralEqual } from "@/core";
 import { COMMON_FIELDS_PATH, type FormFieldDescriptor } from "@/core/schemaToFormFields";
 import { GroupHeading } from "./FormField";
 import { FieldList } from "./FieldList";
+import { handleEnterToNext } from "./enterToNext";
 import { VariantPicker } from "./VariantPicker";
 import { useSiblingTaskNames } from "./useSiblingTaskNames";
 import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
@@ -233,6 +234,7 @@ export function TaskForm({ nodeType, task, nodeId, taskReference, topLevelFooter
             className="dec-task-form"
             autoComplete="off"
             onSubmit={(e) => e.preventDefault()}
+            onKeyDown={handleEnterToNext}
             aria-label={t("aria.form.taskProperties")}
           >
             <div className="dec:sr-only" aria-live="polite">

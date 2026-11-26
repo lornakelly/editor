@@ -80,6 +80,18 @@ type EditSessionValue = {
   confirmDiscard: () => void;
   /* Cancels navigation and keeps changes */
   cancelNavigation: () => void;
+  /**
+   * The footer registers its Apply here (`null` to unregister), so the ⌘/Ctrl+Enter shortcut runs
+   * the same Apply.
+   */
+  registerApply: (apply: (() => void) | null) => void;
+  /** Whether an Apply is registered and the discard dialog is closed (changes aside). */
+  canApply: () => boolean;
+  /**
+   * Runs the registered Apply if the draft has changes right now. False when it doesn't, when
+   * none is registered, or when the discard dialog is open.
+   */
+  runApply: () => boolean;
 };
 
 const EditSessionContext = React.createContext<EditSessionValue | undefined>(undefined);
@@ -148,12 +160,17 @@ export function EditSessionProvider({ children }: { children: React.ReactNode })
 
   const [blockedNavigation, setBlockedNavigation] = React.useState<(() => void) | null>(null);
 
+  // Measured from the live refs, not the last render: a handler may have just written to the
+  // draft (the Apply shortcut's blur moving a held Custom fields row).
+  const hasLiveChanges = React.useCallback(
+    () =>
+      draftChangesOf(form, liveStateRef.current, baselineRef.current, addedRef.current).hasChanges,
+    [form],
+  );
+
   const requestNavigation = React.useCallback(
     (proceed: () => void) => {
-      if (
-        !draftChangesOf(form, liveStateRef.current, baselineRef.current, addedRef.current)
-          .hasChanges
-      ) {
+      if (!hasLiveChanges()) {
         proceed();
         return true;
       }
@@ -161,7 +178,7 @@ export function EditSessionProvider({ children }: { children: React.ReactNode })
       setBlockedNavigation(() => proceed);
       return false;
     },
-    [form],
+    [hasLiveChanges],
   );
 
   const confirmDiscard = React.useCallback(() => {
@@ -177,6 +194,22 @@ export function EditSessionProvider({ children }: { children: React.ReactNode })
 
   const cancelNavigation = React.useCallback(() => setBlockedNavigation(null), []);
 
+  const applyRef = React.useRef<(() => void) | null>(null);
+  const registerApply = React.useCallback((apply: (() => void) | null) => {
+    applyRef.current = apply;
+  }, []);
+  const isNavigationBlocked = blockedNavigation !== null;
+  const canApply = React.useCallback(
+    () => !isNavigationBlocked && applyRef.current !== null,
+    [isNavigationBlocked],
+  );
+  const runApply = React.useCallback(() => {
+    const apply = applyRef.current;
+    if (isNavigationBlocked || apply === null || !hasLiveChanges()) return false;
+    apply();
+    return true;
+  }, [isNavigationBlocked, hasLiveChanges]);
+
   const value = React.useMemo(
     () => ({
       form,
@@ -184,10 +217,13 @@ export function EditSessionProvider({ children }: { children: React.ReactNode })
       baselineTask: baseline?.task ?? null,
       draftVersion,
       resetDraft,
-      isNavigationBlocked: blockedNavigation !== null,
+      isNavigationBlocked,
       requestNavigation,
       confirmDiscard,
       cancelNavigation,
+      registerApply,
+      canApply,
+      runApply,
     }),
     [
       form,
@@ -195,10 +231,13 @@ export function EditSessionProvider({ children }: { children: React.ReactNode })
       baseline,
       draftVersion,
       resetDraft,
-      blockedNavigation,
+      isNavigationBlocked,
       requestNavigation,
       confirmDiscard,
       cancelNavigation,
+      registerApply,
+      canApply,
+      runApply,
     ],
   );
 
